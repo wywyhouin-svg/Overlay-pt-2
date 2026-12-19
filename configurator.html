@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>AEVIX Overlay Link Builder</title>
+<style>
+:root{--cyan:#00e5ff;--bg:#070b12;--panel:#0e1521;--line:#1b2738;--text:#eaf6ff;--mute:#7f93a8}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);
+  font:500 15px/1.45 "Bahnschrift","Segoe UI",system-ui,-apple-system,Arial,sans-serif}
+main{max-width:680px;margin:0 auto;padding:28px 18px 60px}
+h1{font-size:22px;letter-spacing:.04em;margin:0 0 4px;font-weight:800}
+h1 span{color:var(--cyan)}
+p.sub{margin:0 0 24px;color:var(--mute)}
+section{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:16px}
+h2{font-size:13px;margin:0 0 12px;color:var(--mute);font-weight:600;letter-spacing:.06em}
+label{display:block;font-weight:600;margin-bottom:6px}
+input[type=text],input[type=number],select{
+  width:100%;background:#0a101a;color:var(--text);border:1px solid var(--line);border-radius:8px;
+  padding:12px 14px;font-family:inherit;font-weight:700;font-size:18px;line-height:1;letter-spacing:.08em;text-transform:uppercase}
+input[type=number],select{font-size:16px;letter-spacing:0;text-transform:none}
+input:focus,select:focus{outline:2px solid var(--cyan);outline-offset:1px}
+.row{display:flex;gap:12px;flex-wrap:wrap}
+.row>div{flex:1 1 180px}
+.checks{display:flex;gap:18px;flex-wrap:wrap;margin-top:14px}
+.checks label{display:flex;align-items:center;gap:8px;margin:0;font-weight:500;color:var(--text)}
+.hint{color:var(--mute);font-size:13px;margin-top:8px}
+button{font:inherit;font-weight:700;border:1px solid var(--line);background:#121c2b;color:var(--text);
+  border-radius:8px;padding:10px 14px;cursor:pointer}
+button:hover{border-color:var(--cyan)}
+button.primary{background:var(--cyan);color:#001318;border-color:var(--cyan)}
+button:disabled{opacity:.4;cursor:not-allowed}
+button.sel{border-color:var(--cyan);color:var(--cyan)}
+.bgs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+#pv{position:relative;width:100%;border-radius:10px;overflow:hidden;border:1px solid var(--line)}
+#pvInner{width:600px;height:80px;transform-origin:0 0;position:relative}
+#frame{width:600px;height:80px;border:0;background:transparent;display:block}
+.bg-dark{background:linear-gradient(135deg,#0a1230,#1b0f3a 55%,#050a18)}
+.bg-bright{background:linear-gradient(120deg,#fff7c2,#ffe27a 45%,#fff)}
+.bg-field{background:linear-gradient(180deg,#2e7d32,#58b45c 60%,#8fd18f)}
+.bg-check{background:conic-gradient(#2a3342 25%,#3a4558 0 50%,#2a3342 0 75%,#3a4558 0) 0 0/20px 20px}
+.out{display:flex;gap:8px;flex-wrap:wrap}
+.out input[type=text]{flex:1 1 220px;font:600 13px/1.2 ui-monospace,Consolas,monospace;letter-spacing:0;text-transform:none;padding:12px}
+.obs{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:14px 0 0;color:var(--mute);font-size:13px}
+.obs b{color:var(--text);font-weight:600}
+#recent{display:flex;gap:8px;flex-wrap:wrap}
+#recent button{padding:6px 10px;font-size:13px;display:flex;align-items:center;gap:7px}
+.dot{width:10px;height:10px;border-radius:50%;border:1px solid rgba(255,255,255,.35);flex:none}
+.empty{color:var(--mute);font-size:13px}
+
+/* colour pickers */
+.cgroup{margin-top:14px}
+.cgroup:first-of-type{margin-top:0}
+.cgroup .lab{font-weight:600;margin-bottom:8px;display:flex;justify-content:space-between;gap:8px}
+.cgroup .lab small{color:var(--mute);font-weight:500;font-size:13px}
+.sw{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.sw button{width:34px;height:34px;padding:0;border-radius:50%;border:2px solid #263449;position:relative}
+.sw button.sel{border-color:#fff;box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--cyan)}
+.sw button[data-light]{border-color:#7f93a8}
+.sw input[type=color]{width:42px;height:34px;padding:0;border:2px solid #263449;border-radius:8px;background:none;cursor:pointer}
+.sw .hex{font:600 13px/1 ui-monospace,Consolas,monospace;color:var(--mute);margin-left:4px}
+</style>
+</head>
+<body>
+<main>
+  <h1>AEVIX <span>OVERLAY</span> LINK BUILDER</h1>
+  <p class="sub">Enter a creator code, pick their colors, check the animation, then copy the browser-source URL or download a PNG.</p>
+
+  <section>
+    <div class="row">
+      <div>
+        <label for="code">Creator code</label>
+        <input id="code" type="text" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="CITRIN">
+      </div>
+      <div>
+        <label for="off">Discount %</label>
+        <input id="off" type="number" min="1" max="99" value="10" inputmode="numeric">
+      </div>
+    </div>
+    <div class="checks">
+      <label><input type="checkbox" id="logo"> Hide logo</label>
+      <label><input type="checkbox" id="halo"> Readability glow (very bright scenes)</label>
+      <label><input type="checkbox" id="lite"> Lite mode (weak or busy PCs)</label>
+    </div>
+    <div class="hint">Letters, numbers, _ and - only. Long codes shrink automatically. The logo loads from assets/logo.svg (or .png) in the same folder.</div>
+  </section>
+
+  <section>
+    <h2>WORDING <small style="font-weight:500">(optional, leave blank for the standard AEVIX wording)</small></h2>
+    <div class="row">
+      <div>
+        <label for="tagline">Tagline above website</label>
+        <input id="tagline" type="text" maxlength="32" autocomplete="off" spellcheck="false" value="THE BEST COACHING SOFTWARE">
+      </div>
+      <div>
+        <label for="site">First message</label>
+        <input id="site" type="text" maxlength="24" autocomplete="off" spellcheck="false" placeholder="GETAEVIX.COM">
+      </div>
+      <div>
+        <label for="use">Label above code</label>
+        <input id="use" type="text" maxlength="16" autocomplete="off" spellcheck="false" placeholder="USE CODE">
+      </div>
+      <div>
+        <label for="tag">Word after discount</label>
+        <input id="tag" type="text" maxlength="12" autocomplete="off" spellcheck="false" placeholder="OFF">
+      </div>
+    </div>
+    <div class="hint">Clear the tagline to hide it. The text after the last dot in the first message is shown in the accent color (GETAEVIX in white, .COM in color). Letters, numbers, spaces and . - _ &amp; % ! + only.</div>
+  </section>
+
+  <section>
+    <h2>COLORS</h2>
+    <div class="cgroup">
+      <div class="lab">Accent <small>.COM, 10% OFF, slash, separator, light edge</small></div>
+      <div class="sw" id="swAccent"></div>
+    </div>
+    <div class="cgroup">
+      <div class="lab">Lettering <small>GETAEVIX, USE CODE, creator code</small></div>
+      <div class="sw" id="swText"></div>
+    </div>
+    <div class="hint">The official logo keeps its own colors. Pick light, saturated colors for the best readability over dark gameplay.</div>
+  </section>
+
+  <section>
+    <h2>LIVE PREVIEW</h2>
+    <div class="bgs" id="bgs">
+      <button data-bg="bg-dark" class="sel">Dark</button>
+      <button data-bg="bg-bright">Bright</button>
+      <button data-bg="bg-field">Field</button>
+      <button data-bg="bg-check">Checker</button>
+      <button id="restart">Restart</button>
+    </div>
+    <div id="pv" class="bg-dark"><div id="pvInner"><iframe id="frame" title="Overlay preview"></iframe></div></div>
+    <div class="hint">Cycle: GETAEVIX.COM 5 s &rarr; diagonal transition (0.6 s) &rarr; discount message 5 s &rarr; transition, repeating (11.2 s loop).</div>
+  </section>
+
+  <section>
+    <h2>BROWSER SOURCE URL</h2>
+    <div class="out">
+      <input id="url" type="text" readonly aria-label="Overlay URL">
+      <button id="copy" class="primary" disabled>Copy</button>
+    </div>
+    <div class="out" style="margin-top:8px">
+      <button id="open" disabled>Open in new tab</button>
+      <button id="prev" disabled>Readability preview</button>
+    </div>
+    <div class="obs">
+      <b>OBS source</b><span>Browser</span>
+      <b>Width / Height</b><span>600 / 80</span>
+      <b>FPS</b><span>Use custom frame rate &rarr; 60</span>
+      <b>Custom CSS</b><span>leave as is (the overlay is already transparent)</span>
+    </div>
+  </section>
+
+  <section>
+    <h2>PNG EXPORT (STATIC, TRANSPARENT)</h2>
+    <div class="row">
+      <div>
+        <label for="pngScale">Size</label>
+        <select id="pngScale">
+          <option value="1">1x &middot; 600 &times; 80</option>
+          <option value="2" selected>2x &middot; 1200 &times; 160</option>
+          <option value="3">3x &middot; 1800 &times; 240</option>
+          <option value="4">4x &middot; 2400 &times; 320</option>
+        </select>
+      </div>
+    </div>
+    <div class="out" style="margin-top:12px">
+      <button id="pngA" disabled>Download PNG &middot; GETAEVIX.COM</button>
+      <button id="pngB" disabled>Download PNG &middot; discount</button>
+    </div>
+    <div class="hint" id="pngMsg">Still images with a transparent background, using the same colors, code and layout as the overlay. They don&rsquo;t animate. For the animated version use the browser-source URL above. Both PNGs share identical size and position.</div>
+  </section>
+
+  <section>
+    <h2>RECENT CREATORS</h2>
+    <div id="recent"></div>
+  </section>
+</main>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var codeEl = $('code'), offEl = $('off'), logoEl = $('logo'), haloEl = $('halo');
+  var liteEl = $('lite');
+  var siteEl = $('site'), useEl = $('use'), tagEl = $('tag'), taglineEl = $('tagline');
+  var DEF_TAGLINE = 'THE BEST COACHING SOFTWARE';
+  var frame = $('frame'), urlEl = $('url'), copyBtn = $('copy'), openBtn = $('open'), prevBtn = $('prev');
+  var pv = $('pv'), pvInner = $('pvInner');
+  var pngA = $('pngA'), pngB = $('pngB'), pngMsg = $('pngMsg');
+  var KEY = 'aevix_overlay_recent_v2';
+  var DEF_ACCENT = '00e5ff', DEF_TEXT = 'ffffff';
+  var accent = DEF_ACCENT, textCol = DEF_TEXT;
+  var timer;
+
+  var PRESETS = [
+    ['Cyan', '00e5ff'], ['Red', 'ff2d3f'], ['Orange', 'ff7a1a'], ['Gold', 'ffc400'],
+    ['Green', '22e06b'], ['Blue', '2f7bff'], ['Purple', 'a66bff'], ['Pink', 'ff4fa3']
+  ];
+
+  function txt(v, def, max) {
+    v = String(v || '').toUpperCase().replace(/[^A-Z0-9 .\-_&%!+']/g, '').replace(/\s+/g, ' ').trim().slice(0, max);
+    return v || def;
+  }
+  function clean(v) { return v.toUpperCase().replace(/[^A-Z0-9_\-]/g, '').slice(0, 20); }
+  function hex6(v) { v = String(v || '').toLowerCase().replace(/^#/, ''); return /^[0-9a-f]{6}$/.test(v) ? v : null; }
+  function resolve(rel) { try { return new URL(rel, location.href).toString(); } catch (e) { return rel; } }
+
+  /* ---------- state -> URL ---------- */
+  function state() {
+    var off = parseInt(offEl.value, 10);
+    return {
+      code: clean(codeEl.value),
+      off: (off >= 1 && off <= 99) ? off : 10,
+      tagline: txt(taglineEl.value, '', 32), site: txt(siteEl.value, 'GETAEVIX.COM', 24), use: txt(useEl.value, 'USE CODE', 16), tag: txt(tagEl.value, 'OFF', 12),
+      accent: accent, text: textCol,
+      noLogo: logoEl.checked, halo: haloEl.checked, lite: liteEl.checked
+    };
+  }
+  function query(st) {
+    var sp = new URLSearchParams();
+    sp.set('code', st.code);
+    if (st.off !== 10) sp.set('off', st.off);
+    if (st.tagline !== DEF_TAGLINE) sp.set('tagline', st.tagline);
+    if (st.site !== 'GETAEVIX.COM') sp.set('site', st.site);
+    if (st.use !== 'USE CODE') sp.set('use', st.use);
+    if (st.tag !== 'OFF') sp.set('tag', st.tag);
+    if (st.accent !== DEF_ACCENT) sp.set('color', st.accent);
+    if (st.text !== DEF_TEXT) sp.set('text', st.text);
+    if (st.noLogo) sp.set('logo', '0');
+    if (st.halo) sp.set('halo', '1');
+    if (st.lite) sp.set('lite', '1');
+    return sp.toString();
+  }
+
+  function refresh() {
+    var st = state();
+    var url = st.code ? resolve('overlay.html?' + query(st)) : '';
+    urlEl.value = url;
+    copyBtn.disabled = openBtn.disabled = prevBtn.disabled = pngA.disabled = pngB.disabled = !url;
+    // preview shows CREATOR until a code is typed
+    var q = query(st.code ? st : Object.assign({}, st, { code: 'CREATOR' }));
+    frame.src = 'overlay.html?' + q + '&_=' + Date.now();          // cache-buster, preview only
+  }
+  function refreshSoon() { clearTimeout(timer); timer = setTimeout(refresh, 300); }
+
+  codeEl.addEventListener('input', function () {
+    var c = clean(codeEl.value);
+    if (c !== codeEl.value) codeEl.value = c;
+    refreshSoon();
+  });
+  [offEl, logoEl, haloEl, liteEl, siteEl, useEl, tagEl, taglineEl].forEach(function (el) { el.addEventListener('input', refreshSoon); });
+  $('restart').addEventListener('click', refresh);
+
+  /* ---------- colour pickers ---------- */
+  function buildSwatches(box, list, getVal, setVal, isLettering) {
+    box.innerHTML = '';
+    list.forEach(function (p) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.title = p[0]; b.setAttribute('data-hex', p[1]);
+      b.style.background = '#' + p[1];
+      if (p[1] === 'ffffff') b.setAttribute('data-light', '1');
+      b.addEventListener('click', function () { setVal(p[1]); paint(); refreshSoon(); });
+      box.appendChild(b);
+    });
+    var pick = document.createElement('input');
+    pick.type = 'color'; pick.title = 'Custom color';
+    pick.addEventListener('input', function () { setVal(hex6(pick.value) || getVal()); paint(); refreshSoon(); });
+    box.appendChild(pick);
+    var hx = document.createElement('span'); hx.className = 'hex';
+    box.appendChild(hx);
+    box._pick = pick; box._hex = hx; box._get = getVal;
+  }
+  function paintBox(box) {
+    var v = box._get();
+    [].forEach.call(box.querySelectorAll('button'), function (b) { b.classList.toggle('sel', b.getAttribute('data-hex') === v); });
+    box._pick.value = '#' + v;
+    box._hex.textContent = '#' + v.toUpperCase();
+  }
+  function paint() { paintBox($('swAccent')); paintBox($('swText')); }
+
+  buildSwatches($('swAccent'), PRESETS, function () { return accent; }, function (v) { accent = v; });
+  buildSwatches($('swText'), [['White', 'ffffff']].concat(PRESETS.slice(1)), function () { return textCol; }, function (v) { textCol = v; });
+
+  /* ---------- preview background + scaling ---------- */
+  $('bgs').addEventListener('click', function (e) {
+    var bg = e.target.getAttribute && e.target.getAttribute('data-bg');
+    if (!bg) return;
+    pv.className = bg;
+    [].forEach.call($('bgs').querySelectorAll('[data-bg]'), function (b) { b.classList.toggle('sel', b === e.target); });
+  });
+  function scalePreview() {
+    var s = Math.min(1, pv.clientWidth / 600);
+    pvInner.style.transform = 'scale(' + s + ')';
+    pv.style.height = (80 * s) + 'px';
+  }
+  window.addEventListener('resize', scalePreview);
+
+  /* ---------- copy / open / preview ---------- */
+  copyBtn.addEventListener('click', function () {
+    var url = urlEl.value; if (!url) return;
+    var done = function () {
+      copyBtn.textContent = 'Copied';
+      setTimeout(function () { copyBtn.textContent = 'Copy'; }, 1400);
+      remember();
+    };
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(url).then(done, fallback);
+    } else { fallback(); }
+    function fallback() { urlEl.select(); try { document.execCommand('copy'); done(); } catch (e) {} }
+  });
+  openBtn.addEventListener('click', function () { if (urlEl.value) window.open(urlEl.value, '_blank'); });
+  prevBtn.addEventListener('click', function () {
+    var st = state(); if (!st.code) return;
+    window.open(resolve('preview.html?' + query(st)), '_blank');
+  });
+
+  /* ---------- recent creators (stored in this browser only) ---------- */
+  function load() { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { return []; } }
+  function save(list) { try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) {} }
+  function remember() {
+    var st = state(); if (!st.code) return;
+    var list = load().filter(function (r) { return r.code !== st.code; });
+    list.unshift({ code: st.code, off: st.off, accent: st.accent, text: st.text, site: st.site, use: st.use, tag: st.tag, tagline: st.tagline });
+    save(list.slice(0, 12)); renderRecent();
+  }
+  function renderRecent() {
+    var box = $('recent'), list = load();
+    box.innerHTML = '';
+    if (!list.length) { box.innerHTML = '<span class="empty">Creators you copy a link for will appear here.</span>'; return; }
+    list.forEach(function (r) {
+      var b = document.createElement('button');
+      var d = document.createElement('i'); d.className = 'dot'; d.style.background = '#' + (hex6(r.accent) || DEF_ACCENT);
+      b.appendChild(d); b.appendChild(document.createTextNode(r.code));
+      b.addEventListener('click', function () {
+        codeEl.value = r.code; offEl.value = r.off || 10;
+        taglineEl.value = (r.tagline === undefined) ? DEF_TAGLINE : r.tagline;
+        siteEl.value = (r.site && r.site !== 'GETAEVIX.COM') ? r.site : ''; useEl.value = (r.use && r.use !== 'USE CODE') ? r.use : ''; tagEl.value = (r.tag && r.tag !== 'OFF') ? r.tag : '';
+        accent = hex6(r.accent) || DEF_ACCENT; textCol = hex6(r.text) || DEF_TEXT;
+        paint(); refresh();
+      });
+      box.appendChild(b);
+    });
+  }
+
+  /* =====================================================================
+     PNG export: draws the same lockup straight onto a transparent canvas
+     ===================================================================== */
+  var FONT = '"Bahnschrift","Segoe UI Variable Display","Segoe UI","Helvetica Neue",Arial,sans-serif';
+  var NAVY = '#050d18';
+
+  function toRgb(h) { return [parseInt(h.substr(0, 2), 16), parseInt(h.substr(2, 2), 16), parseInt(h.substr(4, 2), 16)]; }
+  function mix(c, t, a) { return c.map(function (v, i) { return Math.round(v + (t[i] - v) * a); }); }
+  function css(c) { return 'rgb(' + c.join(',') + ')'; }
+
+  function loadLogo(cb) {
+    var srcs = ['assets/logo.svg', 'assets/logo.png'];
+    (function next(i) {
+      if (i >= srcs.length) return cb(null);
+      var im = new Image();
+      im.onload = function () { cb(im); };
+      im.onerror = function () { next(i + 1); };
+      im.src = srcs[i];
+    })(0);
+  }
+
+  function renderPng(which, scale, logoImg, useLogo) {
+    var st = state();
+    var S = scale;
+    var cv = document.createElement('canvas');
+    cv.width = 600 * S; cv.height = 80 * S;
+    var g = cv.getContext('2d');
+    g.scale(S, S);
+
+    var ac = toRgb(st.accent), tx = toRgb(st.text);
+    var AC = css(ac), AC_HI = css(mix(ac, [255, 255, 255], .1)), AC_LO = css(mix(ac, [0, 0, 0], .1));
+    var AC_GLINT = css(mix(ac, [255, 255, 255], .85));
+    var TX = css(tx), TX_LO = css(mix(tx, [0, 0, 0], .1));
+    var LS = ('letterSpacing' in g);
+
+    function setFont(size) { g.font = '700 ' + size + 'px ' + FONT; g.textBaseline = 'middle'; g.textAlign = 'left'; }
+
+    /* width without the trailing letter-space */
+    function tw(str, size, sp) {
+      setFont(size);
+      if (LS) { g.letterSpacing = sp + 'px'; var w = g.measureText(str).width - sp; g.letterSpacing = '0px'; return w; }
+      var t = 0; for (var i = 0; i < str.length; i++) t += g.measureText(str[i]).width + (i ? sp : 0);
+      return t;
+    }
+    function strokeOrFill(str, x, y, size, sp, mode) {
+      setFont(size);
+      if (LS) {
+        g.letterSpacing = sp + 'px';
+        if (mode === 's') g.strokeText(str, x, y); else g.fillText(str, x, y);
+        g.letterSpacing = '0px';
+      } else {
+        var cx = x;
+        for (var i = 0; i < str.length; i++) {
+          if (mode === 's') g.strokeText(str[i], cx, y); else g.fillText(str[i], cx, y);
+          cx += g.measureText(str[i]).width + sp;
+        }
+      }
+    }
+    /* thin dark outline + light shadow, then the gradient fill */
+    function drawT(str, x, y, size, sp, top, mid, low) {
+      g.save();
+      g.lineJoin = 'round'; g.lineWidth = 2.2; g.strokeStyle = NAVY;
+      g.shadowColor = 'rgba(0,8,16,.4)'; g.shadowBlur = 2; g.shadowOffsetY = 1;
+      strokeOrFill(str, x, y, size, sp, 's');
+      g.restore();
+      var gr = g.createLinearGradient(0, y - size * .5, 0, y + size * .5);
+      gr.addColorStop(0, top); gr.addColorStop(.58, mid); gr.addColorStop(1, low);
+      g.fillStyle = gr;
+      strokeOrFill(str, x, y, size, sp, 'f');
+    }
+    function skewed(cx, cy, deg, fn) {
+      g.save(); g.transform(1, 0, Math.tan(-deg * Math.PI / 180), 1, cx, cy); fn(); g.restore();
+    }
+
+    var BASE_A = 46, BASE_B = 44;
+    var offStr = st.off + '% ' + st.tag;
+    var sDot = st.site.lastIndexOf('.');
+    var siteA = sDot > 0 ? st.site.slice(0, sDot) : st.site;
+    var siteB = sDot > 0 ? st.site.slice(sDot) : '';
+
+    /* sizes at a given scale factor f (1 = full size) */
+    function sizesA(f) { var fs = BASE_A * f; var sp = .06 * fs;
+      var w1 = tw(siteA, fs, sp) + sp;
+      var siteW = w1 + (siteB ? tw(siteB, fs, sp) : 0) - (siteB ? 0 : sp);
+      var tFs = .3 * fs, tSp = .22 * tFs, tW = st.tagline ? tw(st.tagline, tFs, tSp) : 0;
+      return { fs: fs, sp: sp, wGE: w1, siteW: siteW, tFs: tFs, tSp: tSp, tW: tW, w: Math.max(siteW, tW) }; }
+    function sizesB(f) {
+      var fs = BASE_B * f, spc = .05 * fs, sm = .34 * fs, spm = .26 * sm, of = .8 * fs, spo = .05 * of;
+      var cw = tw(st.code, fs, spc), smw = tw(st.use, sm, spm), blk = Math.max(cw, smw);
+      var slW = .2 * fs, mg = .38 * fs, ow = tw(offStr, of, spo);
+      return { fs: fs, spc: spc, sm: sm, spm: spm, of: of, spo: spo, cw: cw, smw: smw, blk: blk, slW: slW, mg: mg, ow: ow,
+               w: blk + mg + slW + mg + ow };
+    }
+
+    /* logo box */
+    var logoW = 0, logoH = 62;
+    if (useLogo) {
+      if (logoImg) {
+        var nw = logoImg.naturalWidth, nh = logoImg.naturalHeight;
+        logoW = (nw && nh) ? Math.min(92, logoH * nw / nh) : logoH;
+      } else { logoW = 58; }
+    }
+
+    /* auto-fit, same rule as the overlay */
+    var avail = 600 - 16 - 16 - (useLogo ? logoW + 3 + 10 + 16 : 0);
+    function fitF(base, fn) {
+      var w = fn(1).w; return Math.max(.4, Math.min(1, avail / (w + 6)));
+    }
+    var A = sizesA(fitF(BASE_A, sizesA)), B = sizesB(fitF(BASE_B, sizesB));
+    var cellW = Math.max(A.w, B.w) + 16;
+    var total = (useLogo ? logoW + 29 : 0) + cellW;
+    var x0 = (600 - total) / 2;
+    var cellL = x0 + (useLogo ? logoW + 29 : 0);
+    var tl = cellL + 6;                      // text left
+    var cy = 40;
+
+    /* logo */
+    if (useLogo) {
+      g.save();
+      g.shadowColor = 'rgba(0,8,16,.5)'; g.shadowBlur = 2; g.shadowOffsetY = 1;
+      if (logoImg) {
+        g.drawImage(logoImg, x0, cy - logoH / 2, logoW, logoH);
+      } else {
+        g.translate(x0 + 0, cy - 29); g.scale(58 / 48, 58 / 48);
+        var lg = g.createLinearGradient(0, 0, 0, 48);
+        lg.addColorStop(0, AC_GLINT); lg.addColorStop(.55, AC); lg.addColorStop(1, AC_LO);
+        g.fillStyle = lg; g.fill(new Path2D('M24 3 46 45H33.2L24 26.4 14.8 45H2Z'));
+        g.shadowColor = 'transparent';
+        g.fillStyle = '#fff'; g.fill(new Path2D('M18.4 36.5h11.2l-2.6-5.2H21z'));
+      }
+      g.restore();
+
+      /* separator */
+      var sx = x0 + logoW + 8 + 4 + 1.5;
+      skewed(sx, cy, 23, function () {
+        g.fillStyle = NAVY; g.fillRect(-2.5, -28, 5, 56);
+        g.fillStyle = AC; g.fillRect(-1.5, -27, 3, 54);
+      });
+    }
+
+    /* message */
+    if (which === 'a') {
+      var blkA = A.w, hA = st.tagline ? 1.26 * A.fs : .9 * A.fs;
+      var topA = cy - hA / 2;
+      var siteY = st.tagline ? topA + .81 * A.fs : cy;
+      var sx0 = tl + (blkA - A.siteW) / 2;
+      if (st.tagline) drawT(st.tagline, tl + (blkA - A.tW) / 2, topA + .15 * A.fs, A.tFs, A.tSp, TX, TX, TX_LO);
+      drawT(siteA, sx0, siteY, A.fs, A.sp, TX, TX, TX_LO);
+      if (siteB) drawT(siteB, sx0 + A.wGE, siteY, A.fs, A.sp, AC_HI, AC, AC_LO);
+    } else {
+      var fs = B.fs;
+      var top = cy - 1.3 * fs / 2;
+      var smY = top + .17 * fs, codeY = top + .85 * fs;
+      drawT(st.use, tl + (B.blk - B.smw) / 2, smY, B.sm, B.spm, TX, TX, TX_LO);
+      drawT(st.code, tl + (B.blk - B.cw) / 2, codeY, fs, B.spc, TX, TX, TX_LO);
+      /* angled double bar */
+      var slx = tl + B.blk + B.mg, sh = 1.25 * fs, slW = B.slW;
+      skewed(slx + slW / 2, cy, 15, function () {
+        var bars = [[-slW / 2, .62 * slW], [-slW / 2 + .76 * slW, .24 * slW]];
+        bars.forEach(function (b) { g.fillStyle = NAVY; g.fillRect(b[0] - 1, -sh / 2 - 1, b[1] + 2, sh + 2); });
+        bars.forEach(function (b) { g.fillStyle = AC; g.fillRect(b[0], -sh / 2, b[1], sh); });
+      });
+      drawT(offStr, slx + slW + B.mg, cy, B.of, B.spo, AC_HI, AC, AC_LO);
+    }
+    return cv;
+  }
+
+  function exportPng(which) {
+    var st = state(); if (!st.code) return;
+    var scale = parseInt($('pngScale').value, 10) || 2;
+    pngMsg.textContent = 'Rendering...';
+    loadLogo(function (img) {
+      var useLogo = !st.noLogo;
+      function save(cv, note) {
+        cv.toBlob(function (blob) {
+          if (!blob) { pngMsg.textContent = 'Could not create the PNG in this browser.'; return; }
+          var a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = 'aevix-' + st.code.toLowerCase() + '-' + (which === 'a' ? 'website' : 'discount') + '@' + scale + 'x.png';
+          document.body.appendChild(a); a.click();
+          setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+          pngMsg.textContent = 'Saved ' + a.download + ' (' + cv.width + ' x ' + cv.height + ', transparent).' + (note || '');
+        }, 'image/png');
+      }
+      try {
+        save(renderPng(which, scale, img, useLogo));
+      } catch (e) {
+        // a logo opened from a local file can taint the canvas; retry with the placeholder mark
+        try { save(renderPng(which, scale, null, useLogo), ' The logo could not be read from a local file, so a placeholder mark was used. Open this page from your GitHub Pages address to include the real logo.'); }
+        catch (e2) { pngMsg.textContent = 'Could not create the PNG: ' + e2.message; }
+      }
+    });
+  }
+  pngA.addEventListener('click', function () { exportPng('a'); });
+  pngB.addEventListener('click', function () { exportPng('b'); });
+
+  /* ---------- start ---------- */
+  var q0 = new URLSearchParams(location.search);
+  if (q0.get('code')) codeEl.value = clean(q0.get('code'));
+  if (q0.has('tagline')) taglineEl.value = txt(q0.get('tagline'), '', 32);
+  if (q0.get('lite') === '1') liteEl.checked = true;
+  if (q0.get('site')) siteEl.value = txt(q0.get('site'), '', 24);
+  if (q0.get('use')) useEl.value = txt(q0.get('use'), '', 16);
+  if (q0.get('tag')) tagEl.value = txt(q0.get('tag'), '', 12);
+  accent = hex6(q0.get('color')) || DEF_ACCENT;
+  textCol = hex6(q0.get('text')) || DEF_TEXT;
+  paint(); renderRecent(); scalePreview(); refresh();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>AEVIX Creator Overlay</title>
+<!--
+  AEVIX creator sponsor overlay  v4  ·  600 x 80  ·  fully transparent  ·  OBS Browser Source
+
+  URL parameters (all optional):
+    ?code=CITRIN     creator code (A-Z, 0-9, _ and -, max 20 chars)
+    &off=10          discount percentage (1-99)
+    &tagline=...         small line above the website (default THE BEST COACHING SOFTWARE; &tagline= with nothing hides it)
+    &site=GETAEVIX.COM   first message (text after the last dot is shown in the accent colour)
+    &use=USE CODE        small label above the creator code
+    &tag=OFF             word after the discount number (10% OFF)
+    &lite=1          lightweight mode for weak or busy PCs (no shine, glow or sweeping edge; simple fade between messages)
+    &color=ff2d3f    accent colour (hex, or cyan/red/orange/gold/yellow/green/lime/blue/purple/pink/white)
+    &text=ffffff     main lettering colour (hex or name; default white)
+    &logo=0          hide the logo and separator
+    &halo=1          very faint dark glow behind everything (extremely bright scenes only)
+    &seek=5.3        preview only: jump to this second of the loop
+    &pause=1         preview only: freeze the animation (use with seek)
+
+  Logo: put your official file at assets/logo.svg (or assets/logo.png).
+  Until it exists a placeholder mark is shown.
+
+  Loop = 11.2 s, pure CSS (no drift):
+     0.0 -  5.0   GETAEVIX.COM   (metallic light sweep at about 2.2 - 3.0 s)
+     5.0 -  5.6   diagonal mask transition
+     5.6 - 10.6   USE CODE / CODE  //  10% OFF
+    10.6 - 11.2   diagonal mask transition
+  The logo glow breathes on a 5.6 s cycle that peaks in the middle of each transition.
+-->
+<style>
+:root{
+  /* accent (cyan by default) and lettering colours; ?color= and ?text= override these via JS */
+  --ac:#00e5ff;
+  --ac-rgb:0,229,255;
+  --ac-hi:#14eaff;
+  --ac-lo:#00cdf0;
+  --ac-glint:#e4feff;
+  --tx:#ffffff;
+  --tx-lo:#e6eff6;
+  --navy:#050d18;
+  --loop:11.2s;
+  --ease:cubic-bezier(.65,0,.35,1);
+
+  /* Modern, bold, technical. Bahnschrift ships with Windows 10/11; the others are clean fallbacks.
+     To use the AEVIX brand font, add an @font-face and put its name first (see README). */
+  --font:"Bahnschrift","Segoe UI Variable Display","Segoe UI","Helvetica Neue",Arial,sans-serif;
+
+  --fs-a:46px;   /* set by JS auto-fit */
+  --fs-b:44px;   /* set by JS auto-fit */
+
+  /* Diagonal mask. A fixed 34px slant (about 23 degrees on an 80px canvas) and a fixed 32px
+     clear band between the two messages, so they can never touch or overlap.
+     The leaving message is clipped to the right of the band, the arriving one to the left. */
+  --o-vis :polygon(calc(0% - 15px) 0,100% 0,100% 100%,calc(0% - 49px) 100%);
+  --o-gone:polygon(calc(100% + 81px) 0,100% 0,100% 100%,calc(100% + 47px) 100%);
+  --i-hid :polygon(0 0,calc(0% - 47px) 0,calc(0% - 81px) 100%,0 100%);
+  --i-vis :polygon(0 0,calc(100% + 49px) 0,calc(100% + 15px) 100%,0 100%);
+
+  /* thin dark outline (8 hairline offsets) + one soft shadow, as plain text-shadow: static and cheap */
+  --tshadow:1px 0 0 #050d18,-1px 0 0 #050d18,0 1px 0 #050d18,0 -1px 0 #050d18,1px 1px 0 #050d18,-1px 1px 0 #050d18,1px -1px 0 #050d18,-1px -1px 0 #050d18,0 2px 3px rgba(0,8,16,.45);
+}
+
+html,body{margin:0;padding:0;width:600px;height:80px;overflow:hidden;background:transparent}
+body{
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--font);font-weight:700;
+  font-variation-settings:"wght" 700,"wdth" 100;
+  text-transform:uppercase;
+  text-rendering:geometricPrecision;
+  -webkit-font-smoothing:antialiased;
+  user-select:none;
+}
+.paused *{animation-play-state:paused!important}
+
+/* ================= one lockup: [logo] / [message] ================= */
+.stage{position:relative;display:flex;align-items:center;gap:8px;height:80px;isolation:isolate;opacity:0}
+.stage.ready{opacity:1}
+.stage.halo::before{
+  content:"";position:absolute;inset:-6px -34px;z-index:-1;pointer-events:none;
+  background:radial-gradient(ellipse at center,rgba(0,8,16,.3) 0%,rgba(0,8,16,.14) 52%,transparent 76%);
+}
+
+/* ---- logo (static shadow; the breathing glow is a separate halo that only fades) ---- */
+.logo{position:relative;display:flex;align-items:center;justify-content:center;height:62px;
+  filter:drop-shadow(0 1px 2px rgba(0,8,16,.5))}
+.logo::before{
+  content:"";position:absolute;left:50%;top:50%;width:92px;height:92px;margin:-46px 0 0 -46px;border-radius:50%;
+  background:radial-gradient(circle,rgba(0,229,255,.38) 0%,rgba(0,229,255,0) 66%);
+  background:radial-gradient(circle,rgba(var(--ac-rgb,0,229,255),.38) 0%,rgba(var(--ac-rgb,0,229,255),0) 66%);
+  opacity:0;z-index:-1;pointer-events:none;
+  animation:breath 5.6s ease-in-out infinite both;
+  animation-delay:calc(-3.1s - var(--seek,0s));       /* peaks mid-transition at 5.3 s and 10.9 s */
+}
+.logo img{display:block;height:62px;width:auto;max-width:92px;object-fit:contain}
+.logo svg{display:block;width:58px;height:58px}
+
+/* ---- angled separator (solid bar; the light is a small layer that only moves) ---- */
+.sep{
+  position:relative;overflow:hidden;flex:none;width:3px;height:54px;margin:0 6px 0 4px;transform:skewX(-23deg);
+  background:#00e5ff;background:var(--ac,#00e5ff);
+  box-shadow:0 0 0 1px rgba(5,13,24,.55);
+}
+.sep::after{
+  content:"";position:absolute;left:0;right:0;top:0;height:36%;
+  background:linear-gradient(180deg,rgba(255,255,255,0),#e4feff 50%,rgba(255,255,255,0));
+  animation:sepglint 3.2s linear infinite;
+}
+
+/* ---- message cell: both messages live in the same box, same position ---- */
+.cell{position:relative;display:grid;height:80px;overflow:hidden}
+.scene{grid-area:1/1;display:flex;align-items:center;justify-content:flex-start;padding:0 10px 0 6px}
+.txt{display:flex;align-items:center;white-space:nowrap;line-height:1}
+
+/* shared loop plumbing (seek lets the preview page freeze on any moment) */
+.scene,.edgewrap,.shine::after{
+  animation-duration:var(--loop);animation-timing-function:linear;
+  animation-iteration-count:infinite;animation-fill-mode:both;
+  animation-delay:calc(var(--seek,0s) * -1);
+}
+.a{animation-name:sa}
+.b{animation-name:sb}
+.edgewrap{animation-name:edge}
+
+/* ================= typography: flat, crisp, upright, solid colour =================
+   Plain colour fills (no gradient-filled text) so the lettering always shows, in any renderer. */
+.w,.c{display:inline-block;position:relative;text-shadow:#050d18 0 0 0;text-shadow:var(--tshadow)}
+.w{color:#fff;color:var(--tx,#fff)}
+.c{color:#00e5ff;color:var(--ac,#00e5ff)}
+
+/* the metallic sweep is an optional bonus layer on top: if a renderer can't clip it to the letters, nothing shows */
+@supports ((-webkit-background-clip:text) or (background-clip:text)){
+  .shine::after{
+    content:attr(data-t);position:absolute;left:0;top:0;white-space:nowrap;pointer-events:none;
+    text-shadow:none;color:transparent;-webkit-text-fill-color:transparent;
+    background-image:linear-gradient(100deg,rgba(255,255,255,0) 43%,rgba(255,255,255,.55) 47.5%,#fff 50%,rgba(255,255,255,.55) 52.5%,rgba(255,255,255,0) 57%);
+    background-size:260% 100%;background-repeat:no-repeat;background-position:0 0;
+    -webkit-background-clip:text;background-clip:text;
+  }
+}
+
+/* message 1: small tagline above the website */
+.a .txt{font-size:var(--fs-a);letter-spacing:.06em;margin-right:-.06em}
+.a .blk{gap:calc(var(--fs-a) * .07)}
+.a .sm{font-size:calc(var(--fs-a) * .3);letter-spacing:.22em;margin-right:-.22em}
+.siteRow{display:flex;align-items:center;line-height:.9}
+
+/* message 2: USE CODE above the code (focal point), angled accent, 10% OFF beside it */
+.b .txt{font-size:var(--fs-b)}
+.blk{display:flex;flex-direction:column;align-items:center;gap:calc(var(--fs-b) * .06)}
+.sm{font-size:calc(var(--fs-b) * .34);letter-spacing:.26em;margin-right:-.26em;line-height:1}
+.code{font-size:var(--fs-b);letter-spacing:.05em;margin-right:-.05em;line-height:.9}
+.slash{
+  flex:none;display:block;
+  width:calc(var(--fs-b) * .2);height:calc(var(--fs-b) * 1.25);
+  margin:0 calc(var(--fs-b) * .38);
+  transform:skewX(-15deg);
+  background:linear-gradient(90deg,#00e5ff 0 62%,transparent 62% 76%,#00e5ff 76% 100%);
+  background:linear-gradient(90deg,var(--ac,#00e5ff) 0 62%,transparent 62% 76%,var(--ac,#00e5ff) 76% 100%);
+}
+.off{font-size:calc(var(--fs-b) * .8);letter-spacing:.05em;margin-right:-.05em;line-height:.9}
+
+/* single metallic sweep over GETAEVIX.COM, halfway through its 5 s (about 2.2 - 3.0 s) */
+#siteA.shine::after{animation-name:sweepW}
+#siteB.shine::after{animation-name:sweepC}
+@keyframes sweepW{
+  0%,19.196%{background-position:100% 0;animation-timing-function:cubic-bezier(.4,0,.6,1)}
+  23.929%,100%{background-position:0 0}
+}
+@keyframes sweepC{
+  0%,23.929%{background-position:100% 0;animation-timing-function:cubic-bezier(.4,0,.6,1)}
+  26.339%,100%{background-position:0 0}
+}
+
+/* ================= diagonal mask transition ================= */
+@keyframes sa{
+  0%     {clip-path:var(--o-vis)}
+  44.643%{clip-path:var(--o-vis);animation-timing-function:var(--ease)}
+  50%    {clip-path:var(--o-gone)}
+  50.001%{clip-path:var(--i-hid)}
+  94.643%{clip-path:var(--i-hid);animation-timing-function:var(--ease)}
+  100%   {clip-path:var(--i-vis)}
+}
+@keyframes sb{
+  0%     {clip-path:var(--i-hid)}
+  44.643%{clip-path:var(--i-hid);animation-timing-function:var(--ease)}
+  50%    {clip-path:var(--i-vis)}
+  94.643%{clip-path:var(--i-vis)}
+  94.644%{clip-path:var(--o-vis);animation-timing-function:var(--ease)}
+  100%   {clip-path:var(--o-gone)}
+}
+
+/* the cyan edge rides the clear band between the two messages (same angle, same easing) */
+.edgewrap{position:absolute;inset:0;pointer-events:none;opacity:0;will-change:transform,opacity}
+.edge{
+  position:absolute;left:0;top:0;bottom:0;width:3px;margin-left:-1.5px;
+  background:#00e5ff;background:var(--ac,#00e5ff);transform:skewX(-23deg);
+  box-shadow:0 0 0 1px rgba(5,13,24,.6);
+}
+@keyframes edge{
+  0%,44.642%{opacity:0;transform:translateX(-48px)}
+  44.643%{opacity:1;transform:translateX(-48px);animation-timing-function:var(--ease)}
+  50%    {opacity:1;transform:translateX(calc(100% + 48px))}
+  50.001%,94.642%{opacity:0;transform:translateX(-48px)}
+  94.643%{opacity:1;transform:translateX(-48px);animation-timing-function:var(--ease)}
+  100%   {opacity:1;transform:translateX(calc(100% + 48px))}
+}
+
+/* ================= logo breathing (very subtle, opacity only) ================= */
+@keyframes breath{
+  0%,100%{opacity:0}
+  50%    {opacity:1}
+}
+
+/* ================= separator light (transform only) ================= */
+@keyframes sepglint{
+  from{transform:translateY(-100%)}
+  to  {transform:translateY(300%)}
+}
+
+/* ================= lite mode (?lite=1): transform/opacity only, no repaint effects ================= */
+.lite .edgewrap{display:none}
+.lite .shine::after,.lite .sep::after,.lite .logo::before{display:none}
+.lite .a{clip-path:none;animation-name:la}
+.lite .b{clip-path:none;animation-name:lb}
+@keyframes la{
+  0%,44.643%{opacity:1;transform:none}
+  47.321%{opacity:0;transform:translateX(12px)}
+  47.322%,97.321%{opacity:0;transform:translateX(-12px)}
+  100%{opacity:1;transform:none}
+}
+@keyframes lb{
+  0%,47.321%{opacity:0;transform:translateX(-12px)}
+  50%,94.643%{opacity:1;transform:none}
+  97.321%,100%{opacity:0;transform:translateX(12px)}
+}
+</style>
+</head>
+<body>
+  <div class="stage" id="stage">
+
+    <div class="logo" id="logo">
+      <img id="logoImg" alt="" hidden>
+      <!-- placeholder mark, replaced automatically when assets/logo.svg|png exists -->
+      <svg id="logoFallback" viewBox="0 0 48 48" aria-hidden="true">
+        <defs>
+          <linearGradient id="lg" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#e4feff"/><stop offset=".55" stop-color="#00e5ff"/><stop offset="1" stop-color="#00cdf0"/>
+          </linearGradient>
+        </defs>
+        <path d="M24 3 46 45H33.2L24 26.4 14.8 45H2Z" fill="url(#lg)"/>
+        <path d="M18.4 36.5h11.2l-2.6-5.2H21z" fill="#fff"/>
+      </svg>
+    </div>
+    <i class="sep" id="sep"></i>
+
+    <div class="cell" id="cell">
+
+      <!-- message 1 -->
+      <div class="scene a">
+        <div class="txt"><div class="blk"><span class="sm w" id="tagline">THE BEST COACHING SOFTWARE</span><span class="siteRow"><span class="w shine" id="siteA" data-t="GETAEVIX">GETAEVIX</span><span class="c shine" id="siteB" data-t=".COM">.COM</span></span></div></div>
+      </div>
+
+      <!-- message 2 -->
+      <div class="scene b">
+        <div class="txt">
+          <div class="blk">
+            <span class="sm w" id="use">USE CODE</span>
+            <span class="code w" id="code">CREATOR</span>
+          </div>
+          <i class="slash"></i>
+          <span class="off c" id="off">10% OFF</span>
+        </div>
+      </div>
+
+      <div class="edgewrap"><i class="edge"></i></div>
+    </div>
+  </div>
+
+<script>
+(function () {
+  var q     = new URLSearchParams(location.search);
+  var root  = document.documentElement;
+  var stage = document.getElementById('stage');
+  var logo  = document.getElementById('logo');
+  var sep   = document.getElementById('sep');
+  var img   = document.getElementById('logoImg');
+  var fb    = document.getElementById('logoFallback');
+  var hasLogo = q.get('logo') !== '0';
+
+  /* ---- creator code (sanitised, uppercase, max 20 chars) ---- */
+  var code = (q.get('code') || 'CREATOR').toUpperCase().replace(/[^A-Z0-9_\-]/g, '').slice(0, 20) || 'CREATOR';
+  document.getElementById('code').textContent = code;
+
+  /* ---- discount ---- */
+  var off = parseInt(q.get('off'), 10);
+  if (!(off >= 1 && off <= 99)) off = 10;
+  /* ---- wording (all optional; defaults are the standard AEVIX wording) ---- */
+  function txt(v, def, max) {
+    v = String(v || '').toUpperCase().replace(/[^A-Z0-9 .\-_&%!+']/g, '').replace(/\s+/g, ' ').trim().slice(0, max);
+    return v || def;
+  }
+  var tag  = txt(q.get('tag'), 'OFF', 12);
+  var use  = txt(q.get('use'), 'USE CODE', 16);
+  var site = txt(q.get('site'), 'GETAEVIX.COM', 24);
+  var tagline = q.has('tagline') ? txt(q.get('tagline'), '', 32) : 'THE BEST COACHING SOFTWARE';
+  var dot  = site.lastIndexOf('.');
+  document.getElementById('off').textContent = off + '% ' + tag;
+  document.getElementById('use').textContent = use;
+  if (tagline) document.getElementById('tagline').textContent = tagline;
+  else document.getElementById('tagline').remove();
+  document.getElementById('siteA').textContent = dot > 0 ? site.slice(0, dot) : site;
+  if (dot > 0) document.getElementById('siteB').textContent = site.slice(dot);
+  else document.getElementById('siteB').remove();
+  ['siteA', 'siteB'].forEach(function (id) { var e = document.getElementById(id); if (e) e.setAttribute('data-t', e.textContent); });
+
+  /* ---- colours: ?color= recolours every accent, ?text= recolours the main lettering ---- */
+  var NAMES = { cyan:'00e5ff', red:'ff2d3f', orange:'ff7a1a', gold:'ffc400', yellow:'ffe14d', green:'22e06b',
+                lime:'a6ff3d', blue:'2f7bff', purple:'a66bff', pink:'ff4fa3', white:'ffffff' };
+  function parseColor(v) {
+    if (!v) return null;
+    v = String(v).toLowerCase().replace(/^#/, '');
+    if (NAMES[v]) v = NAMES[v];
+    if (/^[0-9a-f]{3}$/.test(v)) v = v.replace(/./g, '$&$&');
+    return /^[0-9a-f]{6}$/.test(v) ? v : null;
+  }
+  function rgb(h) { return [parseInt(h.substr(0, 2), 16), parseInt(h.substr(2, 2), 16), parseInt(h.substr(4, 2), 16)]; }
+  function mix(c, t, a) { return c.map(function (v, i) { return Math.round(v + (t[i] - v) * a); }); }
+  function hex(c) { return '#' + c.map(function (v) { return ('0' + v.toString(16)).slice(-2); }).join(''); }
+  var accent = parseColor(q.get('color'));
+  if (accent) {
+    var c = rgb(accent);
+    root.style.setProperty('--ac', hex(c));
+    root.style.setProperty('--ac-rgb', c.join(','));
+    root.style.setProperty('--ac-hi', hex(mix(c, [255, 255, 255], .1)));
+    root.style.setProperty('--ac-lo', hex(mix(c, [0, 0, 0], .1)));
+    root.style.setProperty('--ac-glint', hex(mix(c, [255, 255, 255], .85)));
+    var stops = document.querySelectorAll('#lg stop');
+    if (stops.length === 3) {
+      stops[0].setAttribute('stop-color', hex(mix(c, [255, 255, 255], .85)));
+      stops[1].setAttribute('stop-color', hex(c));
+      stops[2].setAttribute('stop-color', hex(mix(c, [0, 0, 0], .1)));
+    }
+  }
+  var tcol = parseColor(q.get('text'));
+  if (tcol) {
+    var t = rgb(tcol);
+    root.style.setProperty('--tx', hex(t));
+    root.style.setProperty('--tx-lo', hex(mix(t, [0, 0, 0], .1)));
+  }
+
+  document.title = 'AEVIX Overlay - ' + code;
+  if (q.get('halo') === '1') stage.classList.add('halo');
+  if (q.get('lite') === '1') root.classList.add('lite');
+
+  /* ---- preview helpers (ignored unless present) ---- */
+  var seek = parseFloat(q.get('seek'));
+  if (isFinite(seek)) root.style.setProperty('--seek', (((seek % 11.2) + 11.2) % 11.2) + 's');
+  if (q.get('pause') === '1') root.classList.add('paused');
+
+  /* ---- auto-fit: shrink type so long codes always fit inside 600 px ---- */
+  var PAD = 16, SKEW = 6;
+  function fit() {
+    var avail = 600 - PAD - 16;                                  // 16 = scene padding
+    if (hasLogo) avail -= logo.offsetWidth + 3 + 10 + 16;        // logo + separator + margins + gaps
+    [['a', 46], ['b', 44]].forEach(function (p) {
+      var el = document.querySelector('.' + p[0] + ' .txt');
+      root.style.setProperty('--fs-' + p[0], p[1] + 'px');       // measure at full size
+      var s = Math.max(0.4, Math.min(1, avail / (el.offsetWidth + SKEW)));
+      root.style.setProperty('--fs-' + p[0], (p[1] * s).toFixed(2) + 'px');
+    });
+  }
+  function ready() { fit(); stage.classList.add('ready'); }
+
+  /* ---- logo: assets/logo.svg -> assets/logo.png -> built-in placeholder ---- */
+  if (!hasLogo) {
+    logo.remove(); sep.remove(); ready();
+  } else {
+    var srcs = ['assets/logo.svg', 'assets/logo.png'];
+    (function next(i) {
+      if (i >= srcs.length) { ready(); return; }
+      var t = new Image();
+      t.onload  = function () { img.src = srcs[i]; img.hidden = false; fb.remove(); ready(); };
+      t.onerror = function () { next(i + 1); };
+      t.src = srcs[i];
+    })(0);
+    setTimeout(ready, 900);                                      // never stay hidden if something stalls
+  }
+
+  window.addEventListener('load', fit);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+})();
+</script>
+</body>
+</html>
